@@ -1,45 +1,60 @@
-// The Classic Bug Excuse One-Liner Sprint — make.fun entry program (program/v1, node22).
-// Writes a classic one-line excuse for a bug to /output/entry.txt.
-// The gate: UTF-8 text of 1 to 120 characters, not only white space.
+// Bug-excuse entry: pleads one classic defense before the judge.
+// Node 22, standard library only, no network and no input files.
+// The sprint gate is tight — 1 to 120 UTF-8 characters, blank
+// text refused — so the excuse is measured before writing and
+// the stored copy is measured again after a read-back check.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
-  "The bug needs February 29th, a timezone in Ohio, and one user named Dave. Dave found it in nine minutes.";
+// Tournament winner: an impossible-conditions stack — leap day, an
+// Ohio timezone, one Dave — undone by Dave inside nine minutes.
+const EXCUSE =
+  "In my defense, my bug needs February 29th, a timezone in Ohio, and one user named Dave. Dave found it in nine minutes.";
 
-const MAX_CHARS = 120;
+const LIMIT = 120;
 
-function gateCheck(text: string): void {
-  const chars = [...text].length;
-  if (chars < 1 || chars > MAX_CHARS) {
-    throw new Error(`gate: entry is ${chars} characters, must be 1..${MAX_CHARS}`);
+// Count code points so the rehearsal measurement matches the gate.
+function lengthInChars(value: string): number {
+  return Array.from(value).length;
+}
+
+// Raise on the first breach; an invalid excuse never reaches disk.
+function screenExcuse(candidate: string): void {
+  const size = lengthInChars(candidate);
+  if (size === 0) {
+    throw new Error("excuse is empty");
   }
-  if (text.trim().length === 0) {
-    throw new Error("gate: entry is only white space");
+  if (size > LIMIT) {
+    throw new Error(`excuse runs ${size} characters, past the ${LIMIT} sprint cap`);
   }
-  if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("gate: entry must be a single line");
+  if (candidate.trim() === "") {
+    throw new Error("excuse is whitespace only");
+  }
+  if (/[\r\n]/.test(candidate)) {
+    throw new Error("excuse must stay on a single line");
   }
 }
 
-function outputDir(): string {
-  return process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+// The grader reads /output; rehearsals point the folder elsewhere.
+function pickFolder(): string {
+  const override = process.env.MAKEFUN_OUTPUT_DIR;
+  return override && override.length > 0 ? override : "/output";
 }
 
-function main(): void {
-  gateCheck(LINE);
-  const dir = outputDir();
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, "entry.txt");
-  writeFileSync(file, LINE, "utf8");
-  // Read back what the judge will read: the file must hold the line exactly,
-  // byte for byte, with no trailing newline added by the write.
-  const written = readFileSync(file, "utf8");
-  if (written !== LINE) {
-    throw new Error("verify: entry.txt does not hold the line exactly");
+function plead(): void {
+  screenExcuse(EXCUSE);
+  const folder = pickFolder();
+  mkdirSync(folder, { recursive: true });
+  const destination = join(folder, "entry.txt");
+  writeFileSync(destination, EXCUSE, "utf8");
+  // Demand the stored text match the excuse exactly, then screen
+  // the stored copy too, so the judged bytes are proven twice.
+  const stored = readFileSync(destination, "utf8");
+  if (stored !== EXCUSE) {
+    throw new Error("stored excuse differs from the intended plea");
   }
-  gateCheck(written);
+  screenExcuse(stored);
 }
 
-main();
+plead();
